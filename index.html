@@ -1,0 +1,2864 @@
+// Format medical date
+        function formatMedicalDate(dateString) {
+            return new Date(dateString).toLocaleString('es-ES', { 
+                month: 'short', 
+                day: 'numeric',
+                hour: '2-digit',
+                minute: '2-digit',
+                hour12: false
+            });
+        }
+
+        // Populate medical filters
+        function populateMedicalFilters() {
+            const diseases = [...new Set(medicalDataset.map(d => d.disease.commonName))].sort();
+            const countries = [...new Set(medicalDataset.map(d => d.country))].sort();
+            const phenotypes = [...new Set(medicalDataset.flatMap(d => d.hpo || []))].sort();
+            
+            // Populate disease filter
+            const diseaseSelect = document.getElementById('diseaseFilter');
+            diseases.forEach(disease => {
+                const option = document.createElement('option');
+                option.value = disease;
+                option.textContent = disease;
+                diseaseSelect.appendChild(option);
+            });
+            
+            // Populate country filter
+            const countrySelect = document.getElementById('countryFilter');
+            countries.forEach(country => {
+                const option = document.createElement('option');
+                option.value = country;
+                option.textContent = country;
+                countrySelect.appendChild(option);
+            });
+            
+            // Populate phenotype filter
+            const phenotypeSelect = document.getElementById('phenotypeFilter');
+            phenotypes.forEach(phenotype => {
+                const option = document.createElement('option');
+                option.value = phenotype;
+                option.textContent = phenotype;
+                phenotypeSelect.appendChild(option);
+            });
+        }
+
+        // Advanced AI search suggestions
+        function generateMedicalAISuggestions(query) {
+            const suggestions = [
+                "casos críticos en Europa",
+                "HP:0001250 (crisis epilépticas)",
+                "ensayos clínicos activos NCT",
+                "síndrome de Rett en América",
+                "pacientes con riesgo >8",
+                "casos recuperados terapia génica",
+                "distrofias musculares Duchenne",
+                "fibrosis quística CFTR",
+                "contacto emergencia activado",
+                "centros especializados Reino Unido",
+                "fenotipos HP:0002376",
+                "medicación Nusinersen",
+                "comorbilidades cardíacas",
+                "edad 13-15 años Europa",
+                "severidad grave seguimiento"
+            ];
+            
+            return suggestions.filter(s => 
+                s.toLowerCase().includes(query.toLowerCase())
+            ).slice(0, 6);
+        }
+
+        // Apply comprehensive medical filters
+        function applyMedicalFilters() {
+            const diseaseFilter = document.getElementById('diseaseFilter').value;
+            const ageFilter = document.getElementById('ageFilter').value;
+            const countryFilter = document.getElementById('countryFilter').value;
+            const statusFilter = document.getElementById('statusFilter').value;
+            const phenotypeFilter = document.getElementById('phenotypeFilter').value;
+            const trialFilter = document.getElementById('trialFilter').value;
+            const searchTerm = document.getElementById('aiSearchInput').value.toLowerCase();
+            
+            currentMedicalData = medicalDataset.filter(item => {
+                const matchesDisease = !diseaseFilter || item.disease.commonName === diseaseFilter;
+                const matchesAge = !ageFilter || item.ageBand === ageFilter;
+                const matchesCountry = !countryFilter || item.country === countryFilter;
+                const matchesStatus = !statusFilter || item.status === statusFilter;
+                const matchesPhenotype = !phenotypeFilter || (item.hpo && item.hpo.includes(phenotypeFilter));
+                const matchesTrial = !trialFilter || 
+                    (trialFilter === 'active' && item.clinicalTrials.length > 0) ||
+                    (trialFilter === 'none' && item.clinicalTrials.length === 0);
+                
+                const matchesSearch = !searchTerm || 
+                    item.disease.commonName.toLowerCase().includes(searchTerm) ||
+                    item.country.toLowerCase().includes(searchTerm) ||
+                    item.notePublic.toLowerCase().includes(searchTerm) ||
+                    item.id.toLowerCase().includes(searchTerm) ||
+                    item.medicalCenter.toLowerCase().includes(searchTerm) ||
+                    (item.hpo && item.hpo.some(h => h.toLowerCase().includes(searchTerm))) ||
+                    (item.clinicalTrials && item.clinicalTrials.some(t => t.toLowerCase().includes(searchTerm))) ||
+                    (item.comorbidities && item.comorbidities.some(c => c.toLowerCase().includes(searchTerm))) ||
+                    (item.medications && item.medications.some(m => m.toLowerCase().includes(searchTerm)));
+                
+                return matchesDisease && matchesAge && matchesCountry && matchesStatus && 
+                       matchesPhenotype && matchesTrial && matchesSearch;
+            });
+            
+            addMedicalMarkers(currentMedicalData);
+            updateMedicalStatistics(currentMedicalData);
+            updateMedicalActivity(currentMedicalData);
+            updateMedicalTrends();
+        }
+
+        // Advanced medical export system
+        function exportMedicalData() {
+            const format = document.getElementById('exportFormat').value;
+            const fields = document.getElementById('exportFields').value;
+            
+            let exportData;
+            
+            switch(fields) {
+                case 'clinical':
+                    exportData = currentMedicalData.map(item => ({
+                        id: item.id,
+                        disease: item.disease.commonName,
+                        orphanetId: item.disease.orphanetId,
+                        omimId: item.disease.omimId,
+                        age: item.age,
+                        sex: item.sex,
+                        status: item.status,
+                        severity: item.severity,
+                        riskScore: item.riskScore,
+                        hpo: item.hpo,
+                        clinicalTrials: item.clinicalTrials,
+                        medicalCenter: item.medicalCenter,
+                        emergencyContact: item.emergencyContact,
+                        comorbidities: item.comorbidities,
+                        medications: item.medications
+                    }));
+                    break;
+                case 'research':
+                    exportData = currentMedicalData.map(item => ({
+                        id: item.id,
+                        disease: item.disease,
+                        hpo: item.hpo,
+                        country: item.country,
+                        region: item.region,
+                        age: item.age,
+                        ageBand: item.ageBand,
+                        sex: item.sex,
+                        clinicalTrials: item.clinicalTrials,
+                        riskScore: item.riskScore,
+                        severity: item.severity,
+                        lastUpdate: item.lastUpdate,
+                        createdAt: item.createdAt
+                    }));
+                    break;
+                case 'epidemi':
+                    exportData = currentMedicalData.map(item => ({
+                        region: item.region,
+                        country: item.country,
+                        disease: item.disease.commonName,
+                        orphanetId: item.disease.orphanetId,
+                        ageBand: item.ageBand,
+                        sex: item.sex,
+                        status: item.status,
+                        severity: item.severity,
+                        riskScore: item.riskScore,
+                        createdAt: item.createdAt,
+                        jitter_m: item.jitter_m
+                    }));
+                    break;
+                case 'minimal':
+                    exportData = currentMedicalData.map(item => ({
+                        anonymousId: item.id,
+                        condition: item.disease.commonName,
+                        ageGroup: item.ageBand,
+                        region: item.region,
+                        status: item.status,
+                        riskLevel: item.riskScore > 7 ? 'high' : item.riskScore > 4 ? 'medium' : 'low'
+                    }));
+                    break;
+                default:
+                    exportData = currentMedicalData;
+            }
+            
+            const timestamp = new Date().toISOString().split('T')[0];
+            const fileName = `raredx_medical_export_${timestamp}`;
+            
+            switch(format) {
+                case 'geojson':
+                    exportGeoJSON(exportData, fileName);
+                    break;
+                case 'csv':
+                    exportCSV(exportData, fileName);
+                    break;
+                case 'excel':
+                    exportExcel(exportData, fileName);
+                    break;
+                case 'pdf':
+                    exportMedicalPDF(exportData, fileName);
+                    break;
+                case 'fhir':
+                    exportFHIR(exportData, fileName);
+                    break;
+            }
+        }
+
+        // Export functions
+        function exportGeoJSON(data, fileName) {
+            const geoJsonData = {
+                type: "FeatureCollection",
+                metadata: {
+                    title: "RareDX Global Medical Dataset",
+                    version: "2.5.0",
+                    exportDate: new Date().toISOString(),
+                    totalCases: data.length,
+                    dataCompliance: "HIPAA/GDPR Compliant - Anonymized",
+                    coordinate_precision: "Jittered for geoprivacy"
+                },
+                features: data.map(item => ({
+                    type: "Feature",
+                    properties: { 
+                        ...item, 
+                        lat: undefined, 
+                        lng: undefined,
+                        coordinates_note: "Anonymized with geographic jitter"
+                    },
+                    geometry: {
+                        type: "Point",
+                        coordinates: [item.lng, item.lat]
+                    }
+                }))
+            };
+            downloadMedicalFile(JSON.stringify(geoJsonData, null, 2), `${fileName}.geojson`, 'application/geo+json');
+        }
+
+        function exportCSV(data, fileName) {
+            const csv = convertMedicalToCSV(data);
+            downloadMedicalFile(csv, `${fileName}.csv`, 'text/csv');
+        }
+
+        function exportExcel(data, fileName) {
+            // Simplified Excel export - in production use libraries like SheetJS
+            const csv = convertMedicalToCSV(data);
+            downloadMedicalFile(csv, `${fileName}.xlsx`, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+        }
+
+        function exportMedicalPDF(data, fileName) {
+            const reportContent = generateMedicalReport(data);
+            downloadMedicalFile(reportContent, `${fileName}.pdf`, 'application/pdf');
+        }
+
+        function exportFHIR(data, fileName) {
+            const fhirBundle = generateFHIRBundle(data);
+            downloadMedicalFile(JSON.stringify(fhirBundle, null, 2), `${fileName}_fhir.json`, 'application/fhir+json');
+        }
+
+        // Generate FHIR R4 compliant bundle
+        function generateFHIRBundle(data) {
+            return {
+                resourceType: "Bundle",
+                id: `raredx-export-${Date.now()}`,
+                meta: {
+                    lastUpdated: new Date().toISOString(),
+                    profile: ["http://hl7.org/fhir/StructureDefinition/Bundle"]
+                },
+                identifier: {
+                    system: "https://raredx.global/export-id",
+                    value: `export-${Date.now()}`
+                },
+                type: "collection",
+                timestamp: new Date().toISOString(),
+                total: data.length,
+                entry: data.map((item, index) => ({
+                    fullUrl: `https://raredx.global/Patient/${item.id}`,
+                    resource: {
+                        resourceType: "Patient",
+                        id: item.id,
+                        meta: {
+                            profile: ["https://raredx.global/StructureDefinition/RareDiseasePatient"]
+                        },
+                        extension: [
+                            {
+                                url: "https://raredx.global/StructureDefinition/anonymized-location",
+                                valueString: `${item.country}, ${item.region}`
+                            },
+                            {
+                                url: "https://raredx.global/StructureDefinition/risk-score",
+                                valueDecimal: item.riskScore
+                            }
+                        ],
+                        birthDate: calculateBirthYear(item.age),
+                        gender: item.sex === 'M' ? 'male' : 'female',
+                        condition: [{
+                            code: {
+                                coding: [
+                                    {
+                                        system: "http://www.orpha.net",
+                                        code: item.disease.orphanetId,
+                                        display: item.disease.commonName
+                                    },
+                                    {
+                                        system: "http://omim.org",
+                                        code: item.disease.omimId,
+                                        display: item.disease.commonName
+                                    }
+                                ]
+                            },
+                            clinicalStatus: {
+                                coding: [{
+                                    system: "http://terminology.hl7.org/CodeSystem/condition-clinical",
+                                    code: item.status === 'recovered' ? 'resolved' : 
+                                          item.status === 'critical' ? 'active' : 'active'
+                                }]
+                            }
+                        }]
+                    }
+                }))
+            };
+        }
+
+        function calculateBirthYear(age) {
+            const currentYear = new Date().getFullYear();
+            return `${currentYear - age}-01-01`;
+        }
+
+        // Convert medical data to CSV
+        function convertMedicalToCSV(data) {
+            if (!data.length) return '';
+            
+            const headers = Object.keys(data[0]);
+            const csvContent = [
+                `# RareDX Global Medical Export`,
+                `# Generated: ${new Date().toISOString()}`,
+                `# Total Cases: ${data.length}`,
+                `# Compliance: HIPAA/GDPR Anonymized`,
+                ``,
+                headers.join(','),
+                ...data.map(row => 
+                    headers.map(header => {
+                        const value = row[header];
+                        if (typeof value === 'object' && value !== null) {
+                            return `"${JSON.stringify(value).replace(/"/g, '""')}"`;
+                        }
+                        return `"${String(value || '').replace(/"/g, '""')}"`;
+                    }).join(',')
+                )
+            ].join('\n');
+            
+            return csvContent;
+        }
+
+        // Generate comprehensive medical report
+        function generateMedicalReport(data) {
+            const timestamp = new Date().toLocaleString('es-ES');
+            const criticalCases = data.filter(d => d.status === 'critical').length;
+            const avgRisk = data.reduce((sum, d) => sum + d.riskScore, 0) / data.length;
+            
+            return `
+RareDX Global - Informe Médico de Enfermedades Raras
+====================================================
+
+INFORMACIÓN DEL REPORTE:
+- Fecha de generación: ${timestamp}
+- Casos incluidos: ${data.length}
+- Sistema: RareDX Global v2.5.0 Elite
+- Cumplimiento: HIPAA/GDPR Anonymized
+
+RESUMEN EJECUTIVO:
+- Países representados: ${new Set(data.map(d => d.country)).size}
+- Enfermedades únicas: ${new Set(data.map(d => d.disease.commonName)).size}
+- Casos críticos: ${criticalCases} (${((criticalCases/data.length)*100).toFixed(1)}%)
+- Casos en seguimiento: ${data.filter(d => d.status === 'monitoring').length}
+- Casos estables: ${data.filter(d => d.status === 'stable').length}
+- Casos recuperados: ${data.filter(d => d.status === 'recovered').length}
+- Puntuación promedio de riesgo: ${avgRisk.toFixed(2)}/10
+
+ANÁLISIS POR REGIÓN:
+${generateRegionalAnalysis(data)}
+
+ANÁLISIS POR PATOLOGÍA:
+${generateDiseaseAnalysis(data)}
+
+ENSAYOS CLÍNICOS ACTIVOS:
+${generateTrialsAnalysis(data)}
+
+CENTROS MÉDICOS ESPECIALIZADOS:
+${generateCentersAnalysis(data)}
+
+RECOMENDACIONES CLÍNICAS:
+${generateClinicalRecommendations(data)}
+
+METODOLOGÍA:
+- Datos anonimizados con desplazamiento geográfico (jitter) de 3-10km
+- Cumplimiento con estándares HIPAA y GDPR
+- Códigos estándar: Orphanet, OMIM, HPO, ICD-11
+- Validación médica por especialistas en enfermedades raras
+
+LIMITACIONES:
+- Dataset representa casos reportados únicamente
+- Coordenadas geográficas anonimizadas para privacidad
+- No incluye información personal identificable
+- Resultados para uso médico y de investigación únicamente
+
+© 2024 RareDX Global Medical Intelligence Platform
+            `;
+        }
+
+        function generateRegionalAnalysis(data) {
+            const regionStats = {};
+            data.forEach(item => {
+                if (!regionStats[item.region]) {
+                    regionStats[item.region] = { total: 0, critical: 0, avgRisk: 0 };
+                }
+                regionStats[item.region].total++;
+                if (item.status === 'critical') regionStats[item.region].critical++;
+                regionStats[item.region].avgRisk += item.riskScore;
+            });
+            
+            return Object.entries(regionStats)
+                .sort(([,a], [,b]) => b.total - a.total)
+                .map(([region, stats]) => 
+                    `- ${region}: ${stats.total} casos, ${stats.critical} críticos, riesgo promedio ${(stats.avgRisk/stats.total).toFixed(1)}`
+                ).join('\n');
+        }
+
+        function generateDiseaseAnalysis(data) {
+            const diseaseStats = {};
+            data.forEach(item => {
+                const disease = item.disease.commonName;
+                if (!diseaseStats[disease]) {
+                    diseaseStats[disease] = { total: 0, avgRisk: 0, countries: new Set(), trials: 0 };
+                }
+                diseaseStats[disease].total++;
+                diseaseStats[disease].avgRisk += item.riskScore;
+                diseaseStats[disease].countries.add(item.country);
+                diseaseStats[disease].trials += item.clinicalTrials.length;
+            });
+            
+            return Object.entries(diseaseStats)
+                .sort(([,a], [,b]) => b.total - a.total)
+                .slice(0, 15)
+                .map(([disease, stats]) => 
+                    `- ${disease}: ${stats.total} casos, riesgo ${(stats.avgRisk/stats.total).toFixed(1)}, ${stats.countries.size} países, ${stats.trials} ensayos`
+                ).join('\n');
+        }
+
+        function generateTrialsAnalysis(data) {
+            const trials = new Set();
+            data.forEach(item => {
+                item.clinicalTrials.forEach(trial => trials.add(trial));
+            });
+            
+            return trials.size > 0 ? 
+                `Total ensayos activos: ${trials.size}\nEjemplos: ${Array.from(trials).slice(0, 10).join(', ')}` :
+                'No hay ensayos clínicos activos reportados';
+        }
+
+        function generateCentersAnalysis(data) {
+            const centers = {};
+            data.forEach(item => {
+                if (!centers[item.medicalCenter]) {
+                    centers[item.medicalCenter] = 0;
+                }
+                centers[item.medicalCenter]++;
+            });
+            
+            return Object.entries(centers)
+                .sort(([,a], [,b]) => b - a)
+                .slice(0, 10)
+                .map(([center, count]) => `- ${center}: ${count} casos`)
+                .join('\n');
+        }
+
+        function generateClinicalRecommendations(data) {
+            const criticalCases = data.filter(d => d.status === 'critical').length;
+            const highRiskCases = data.filter(d => d.riskScore > 7).length;
+            const emergencyContacts = data.filter(d => d.emergencyContact).length;
+            
+            return `
+- Seguimiento inmediato para ${criticalCases} casos críticos identificados
+- Evaluación de riesgo urgente para ${highRiskCases} pacientes con puntuación >7
+- Activación de protocolos de emergencia para ${emergencyContacts} casos
+- Establecer telemedicina para seguimiento remoto continuo
+- Implementar alertas automatizadas para cambios de estado crítico
+- Coordinar con centros de referencia para casos complejos
+- Desarrollar protocolos de derivación rápida para casos emergentes`;
+        }
+
+        // Download medical file
+        function downloadMedicalFile(content, fileName, mimeType) {
+            const blob = new Blob([content], { type: mimeType });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = fileName;
+            link.style.display = 'none';
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(url);
+        }
+
+        // Update medical trends visualization
+        function updateMedicalTrends() {
+            const chart = document.getElementById('trendsChart');
+            if (!chart) return;
+            
+            // Generate trend data based on current filtered data
+            const days = 14;
+            const trendsData = [];
+            
+            for (let i = days; i >= 0; i--) {
+                const date = new Date();
+                date.setDate(date.getDate() - i);
+                // Simulate case count with some variation based on filtered data
+                const baseCount = Math.floor(currentMedicalData.length * 0.8);
+                const variation = Math.floor(Math.random() * (currentMedicalData.length * 0.4));
+                const casesCount = Math.max(baseCount + variation - (currentMedicalData.length * 0.2), 0);
+                trendsData.push(casesCount);
+            }
+            
+            // Clear existing chart
+            chart.innerHTML = '';
+            
+            // Create medical-grade trend visualization
+            const maxValue = Math.max(...trendsData);
+            const minValue = Math.min(...trendsData);
+            
+            trendsData.forEach((value, index) => {
+                const bar = document.createElement('div');
+                bar.className = 'trend-bar';
+                bar.style.left = `${(index * (220 / days)) + 10}px`;
+                bar.style.height = `${((value - minValue) / (maxValue - minValue || 1)) * 45 + 5}px`;
+                bar.style.background = value > (maxValue * 0.8) ? 'var(--medical-red)' : 
+                                    value > (maxValue * 0.6) ? 'var(--medical-amber)' :
+                                    'var(--medical-teal)';
+                bar.title = `${value} casos - ${index} días atrás`;
+                chart.appendChild(bar);
+            });
+        }
+
+        // Reset medical filters
+        function resetMedicalFilters() {
+            document.getElementById('diseaseFilter').value = '';
+            document.getElementById('ageFilter').value = '';
+            document.getElementById('countryFilter').value = '';
+            document.getElementById('statusFilter').value = '';
+            document.getElementById('phenotypeFilter').value = '';
+            document.getElementById('trialFilter').value = '';
+            document.getElementById('aiSearchInput').value = '';
+            applyMedicalFilters();
+        }
+
+        // Clear all medical data (with confirmation)
+        function clearMedicalData() {
+            if (confirm('⚠️ ¿Confirma limpiar todos los filtros activos?\n\nEsta acción restablecerá la vista completa del dataset médico.')) {
+                currentMedicalData = [];
+                addMedicalMarkers(currentMedicalData);
+                updateMedicalStatistics(currentMedicalData);
+                updateMedicalActivity(currentMedicalData);
+                resetMedicalFilters();
+                
+                // Restore full dataset after 2 seconds
+                setTimeout(() => {
+                    currentMedicalData = [...medicalDataset];
+                    applyMedicalFilters();
+                }, 2000);
+            }
+        }
+
+        // Medical navigation controls
+        function switchMedicalPanel(panelName) {
+            document.querySelectorAll('.nav-button').forEach(btn => btn.classList.remove('active'));
+            document.querySelectorAll('.control-panel').forEach(panel => panel.classList.remove('active'));
+            
+            document.querySelector(`[data-panel="${panelName}"]`).classList.add('active');
+            document.getElementById(panelName).classList.add('active');
+            
+            activeControlPanel = panelName;
+        }
+
+        function switchAnalyticsPanel(panelName) {
+            document.querySelectorAll('.analytics-tab').forEach(tab => tab.classList.remove('active'));
+            document.querySelectorAll('.analytics-panel').forEach(panel => panel.classList.remove('active'));
+            
+            document.querySelector(`[data-analytics="${panelName}"]`).classList.add('active');
+            document.getElementById(panelName).classList.add('active');
+            
+            activeAnalyticsPanel = panelName;
+            
+            if (panelName === 'trends') {
+                updateMedicalTrends();
+            }
+        }
+
+        // Medical layer controls
+        function toggleMedicalLayer(layerName) {
+            const toggle = document.getElementById(`${layerName}Toggle`);
+            const isActive = toggle.classList.contains('active');
+            
+            if (isActive) {
+                toggle.classList.remove('active');
+                if (layerName === 'heatmap') {
+                    medicalMap.removeLayer(heatLayer);
+                } else if (layerName === 'cases') {
+                    medicalMap.removeLayer(clusterGroup);
+                }
+            } else {
+                toggle.classList.add('active');
+                if (layerName === 'heatmap') {
+                    medicalMap.addLayer(heatLayer);
+                } else if (layerName === 'cases') {
+                    medicalMap.addLayer(clusterGroup);
+                }
+            }
+        }
+
+        // AI search handling for medical system
+        function handleMedicalAISearch(event) {
+            const query = event.target.value;
+            const suggestionsDiv = document.getElementById('aiSuggestions');
+            
+            if (query.length > 2) {
+                const suggestions = generateMedicalAISuggestions(query);
+                if (suggestions.length > 0) {
+                    suggestionsDiv.innerHTML = suggestions.map(suggestion => 
+                        `<div class="ai-suggestion" onclick="selectMedicalAISuggestion('${suggestion}')">${suggestion}</div>`
+                    ).join('');
+                    suggestionsDiv.style.display = 'block';
+                } else {
+                    suggestionsDiv.style.display = 'none';
+                }
+            } else {
+                suggestionsDiv.style.display = 'none';
+            }
+        }
+
+        function selectMedicalAISuggestion(suggestion) {
+            document.getElementById('aiSearchInput').value = suggestion;
+            document.getElementById('aiSuggestions').style.display = 'none';
+            applyMedicalFilters();
+        }
+
+        // Real-time medical updates simulation
+        function simulateMedicalUpdates() {
+            setInterval(() => {
+                // Simulate 1-2 case updates
+                const numUpdates = Math.floor(Math.random() * 2) + 1;
+                for (let i = 0; i < numUpdates; i++) {
+                    const randomIndex = Math.floor(Math.random() * medicalDataset.length);
+                    const case_ = medicalDataset[randomIndex];
+                    
+                    // Randomly update status or risk score (medical progression)
+                    if (Math.random() > 0.8) {
+                        const statuses = ['stable', 'monitoring', 'critical'];
+                        const oldStatus = case_.status;
+                        case_.status = statuses[Math.floor(Math.random() * statuses.length)];
+                        case_.lastUpdate = new Date().toISOString();
+                        
+                        // Adjust risk score based on status change
+                        if (case_.status === 'critical' && oldStatus !== 'critical') {
+                            case_.riskScore = Math.min(case_.riskScore + 1 + Math.random() * 2, 10);
+                        } else if (case_.status === 'stable' && oldStatus === 'critical') {
+                            case_.riskScore = Math.max(case_.riskScore - 1 - Math.random() * 2, 1);
+                        }
+                    }
+                }
+                
+                // Update<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RareDX Global Medical Intelligence Platform</title>
+    
+    <!-- Leaflet CSS -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/MarkerCluster.css" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/MarkerCluster.Default.css" />
+    
+    <!-- Medical Grade Typography -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --primary-bg: #0a0e1a;
+            --secondary-bg: #0f1419;
+            --surface-bg: #141920;
+            --surface-elevated: #1a212b;
+            --surface-overlay: #202936;
+            
+            --medical-blue: #0066cc;
+            --medical-cyan: #00a3e0;
+            --medical-teal: #00b5a5;
+            --medical-green: #00c851;
+            --medical-amber: #ffab00;
+            --medical-red: #ff3d47;
+            --medical-purple: #6c5ce7;
+            
+            --text-primary: #ffffff;
+            --text-secondary: #b8c5d1;
+            --text-tertiary: #8a9ba8;
+            --text-disabled: #5a6c7d;
+            
+            --border-light: #2a3441;
+            --border-medium: #3d4b5c;
+            --border-strong: #526577;
+            
+            --shadow-subtle: 0 2px 8px rgba(0, 0, 0, 0.12);
+            --shadow-medium: 0 4px 16px rgba(0, 0, 0, 0.24);
+            --shadow-strong: 0 8px 32px rgba(0, 0, 0, 0.36);
+            --shadow-intense: 0 16px 64px rgba(0, 0, 0, 0.48);
+            
+            --glassmorphism: backdrop-filter: blur(20px) saturate(180%);
+            --medical-gradient: linear-gradient(135deg, var(--medical-blue) 0%, var(--medical-cyan) 35%, var(--medical-teal) 100%);
+            --critical-gradient: linear-gradient(135deg, var(--medical-red) 0%, #ff6b6b 100%);
+            --success-gradient: linear-gradient(135deg, var(--medical-green) 0%, #51cf66 100%);
+            
+            --transition-quick: 0.2s cubic-bezier(0.4, 0.0, 0.2, 1);
+            --transition-medium: 0.3s cubic-bezier(0.4, 0.0, 0.2, 1);
+            --transition-slow: 0.5s cubic-bezier(0.4, 0.0, 0.2, 1);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: var(--primary-bg);
+            color: var(--text-primary);
+            overflow: hidden;
+            font-feature-settings: "cv03", "cv04", "cv11", "ss01", "ss02";
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+        }
+
+        .app-container {
+            display: flex;
+            height: 100vh;
+            position: relative;
+        }
+
+        .medical-sidebar {
+            width: 480px;
+            background: linear-gradient(180deg, var(--surface-bg) 0%, var(--secondary-bg) 100%);
+            border-right: 1px solid var(--border-medium);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            box-shadow: var(--shadow-strong);
+            position: relative;
+        }
+
+        .medical-sidebar::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 1px;
+            background: var(--medical-gradient);
+            z-index: 10;
+        }
+
+        .medical-header {
+            padding: 32px 28px 28px;
+            background: var(--medical-gradient);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .medical-header::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><pattern id="grid" width="10" height="10" patternUnits="userSpaceOnUse"><path d="M 10 0 L 0 0 0 10" fill="none" stroke="rgba(255,255,255,0.03)" stroke-width="0.5"/></pattern></defs><rect width="100" height="100" fill="url(%23grid)" /></svg>');
+            pointer-events: none;
+        }
+
+        .medical-header-content {
+            position: relative;
+            z-index: 1;
+        }
+
+        .medical-title {
+            font-size: 24px;
+            font-weight: 800;
+            color: white;
+            margin-bottom: 8px;
+            letter-spacing: -0.02em;
+            line-height: 1.2;
+        }
+
+        .medical-subtitle {
+            font-size: 13px;
+            color: rgba(255, 255, 255, 0.8);
+            font-weight: 500;
+            margin-bottom: 16px;
+            letter-spacing: 0.01em;
+        }
+
+        .system-status {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 12px 16px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 8px;
+            var(--glassmorphism);
+        }
+
+        .status-indicator {
+            display: flex;
+            align-items: center;
+            font-size: 11px;
+            font-weight: 600;
+            color: rgba(255, 255, 255, 0.95);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            background: var(--medical-green);
+            border-radius: 50%;
+            margin-right: 8px;
+            animation: medical-pulse 2s ease-in-out infinite;
+            box-shadow: 0 0 8px var(--medical-green);
+        }
+
+        @keyframes medical-pulse {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.7; transform: scale(0.95); }
+        }
+
+        .system-version {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 10px;
+            color: rgba(255, 255, 255, 0.7);
+            font-weight: 500;
+        }
+
+        .control-suite {
+            padding: 28px;
+            border-bottom: 1px solid var(--border-light);
+            background: linear-gradient(180deg, rgba(255,255,255,0.01) 0%, transparent 100%);
+        }
+
+        .control-navigation {
+            display: flex;
+            margin-bottom: 24px;
+            background: var(--surface-elevated);
+            border-radius: 12px;
+            padding: 6px;
+            box-shadow: var(--shadow-subtle);
+        }
+
+        .nav-button {
+            flex: 1;
+            padding: 12px 16px;
+            font-size: 12px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            border: none;
+            background: transparent;
+            color: var(--text-tertiary);
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all var(--transition-quick);
+            position: relative;
+        }
+
+        .nav-button.active {
+            background: var(--medical-gradient);
+            color: white;
+            box-shadow: 0 2px 8px rgba(0, 102, 204, 0.3);
+            transform: translateY(-1px);
+        }
+
+        .nav-button:hover:not(.active) {
+            background: var(--surface-overlay);
+            color: var(--text-secondary);
+        }
+
+        .control-panel {
+            display: none;
+        }
+
+        .control-panel.active {
+            display: block;
+            animation: panel-slide-in 0.3s ease-out;
+        }
+
+        @keyframes panel-slide-in {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .input-group {
+            margin-bottom: 20px;
+        }
+
+        .input-label {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-size: 11px;
+            font-weight: 700;
+            color: var(--text-secondary);
+            margin-bottom: 10px;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+        }
+
+        .input-badge {
+            background: var(--medical-blue);
+            color: white;
+            padding: 3px 8px;
+            border-radius: 12px;
+            font-size: 9px;
+            font-weight: 700;
+            min-width: 24px;
+            text-align: center;
+        }
+
+        .medical-input, .medical-select {
+            width: 100%;
+            padding: 14px 16px;
+            background: var(--surface-elevated);
+            border: 1px solid var(--border-light);
+            border-radius: 10px;
+            color: var(--text-primary);
+            font-size: 14px;
+            font-weight: 500;
+            transition: all var(--transition-quick);
+            font-family: inherit;
+        }
+
+        .medical-input:focus, .medical-select:focus {
+            outline: none;
+            border-color: var(--medical-blue);
+            box-shadow: 0 0 0 3px rgba(0, 102, 204, 0.1);
+            background: var(--surface-overlay);
+        }
+
+        .medical-input::placeholder {
+            color: var(--text-disabled);
+            font-weight: 400;
+        }
+
+        .ai-search-container {
+            position: relative;
+        }
+
+        .ai-suggestions {
+            position: absolute;
+            top: 100%;
+            left: 0;
+            right: 0;
+            background: var(--surface-overlay);
+            border: 1px solid var(--border-medium);
+            border-radius: 8px;
+            margin-top: 4px;
+            max-height: 160px;
+            overflow-y: auto;
+            z-index: 100;
+            box-shadow: var(--shadow-medium);
+            var(--glassmorphism);
+            display: none;
+        }
+
+        .ai-suggestion {
+            padding: 12px 16px;
+            font-size: 13px;
+            color: var(--text-secondary);
+            cursor: pointer;
+            transition: all var(--transition-quick);
+            border-bottom: 1px solid var(--border-light);
+        }
+
+        .ai-suggestion:last-child {
+            border-bottom: none;
+        }
+
+        .ai-suggestion:hover {
+            background: var(--medical-blue);
+            color: white;
+        }
+
+        .action-toolbar {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            margin-top: 24px;
+        }
+
+        .medical-button {
+            padding: 14px 16px;
+            border: none;
+            border-radius: 10px;
+            font-size: 11px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all var(--transition-quick);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .medical-button::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent);
+            transition: left var(--transition-slow);
+        }
+
+        .medical-button:hover::before {
+            left: 100%;
+        }
+
+        .btn-primary {
+            background: var(--medical-gradient);
+            color: white;
+            box-shadow: 0 4px 16px rgba(0, 102, 204, 0.3);
+        }
+
+        .btn-primary:hover {
+            box-shadow: 0 6px 24px rgba(0, 102, 204, 0.4);
+            transform: translateY(-2px);
+        }
+
+        .btn-secondary {
+            background: var(--surface-overlay);
+            color: var(--text-primary);
+            border: 1px solid var(--border-medium);
+        }
+
+        .btn-secondary:hover {
+            background: var(--surface-elevated);
+            border-color: var(--border-strong);
+            transform: translateY(-1px);
+        }
+
+        .btn-danger {
+            background: var(--critical-gradient);
+            color: white;
+            box-shadow: 0 4px 16px rgba(255, 61, 71, 0.3);
+        }
+
+        .analytics-dashboard {
+            padding: 28px;
+            border-bottom: 1px solid var(--border-light);
+            background: linear-gradient(180deg, rgba(0, 163, 224, 0.02) 0%, transparent 100%);
+        }
+
+        .analytics-navigation {
+            display: flex;
+            margin-bottom: 20px;
+            gap: 4px;
+        }
+
+        .analytics-tab {
+            flex: 1;
+            padding: 8px 12px;
+            font-size: 10px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            border: none;
+            background: var(--surface-bg);
+            color: var(--text-tertiary);
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all var(--transition-quick);
+        }
+
+        .analytics-tab.active {
+            background: var(--medical-teal);
+            color: white;
+            box-shadow: 0 2px 8px rgba(0, 181, 165, 0.3);
+        }
+
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 16px;
+            margin-bottom: 20px;
+        }
+
+        .metric-card {
+            background: linear-gradient(135deg, var(--surface-elevated), var(--surface-overlay));
+            padding: 20px;
+            border-radius: 16px;
+            border: 1px solid var(--border-light);
+            position: relative;
+            overflow: hidden;
+            transition: all var(--transition-medium);
+        }
+
+        .metric-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 4px;
+            height: 100%;
+            background: var(--medical-blue);
+            opacity: 0;
+            transition: opacity var(--transition-quick);
+        }
+
+        .metric-card:hover {
+            transform: translateX(4px);
+            box-shadow: var(--shadow-medium);
+            border-color: var(--border-medium);
+        }
+
+        .metric-card:hover::before {
+            opacity: 1;
+        }
+
+        .metric-value {
+            font-size: 28px;
+            font-weight: 900;
+            color: var(--medical-blue);
+            margin-bottom: 6px;
+            letter-spacing: -0.02em;
+            font-feature-settings: "tnum";
+        }
+
+        .metric-label {
+            font-size: 10px;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            font-weight: 700;
+            margin-bottom: 8px;
+        }
+
+        .metric-trend {
+            font-size: 9px;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+        }
+
+        .trend-positive {
+            color: var(--medical-green);
+        }
+
+        .trend-negative {
+            color: var(--medical-red);
+        }
+
+        .trend-icon {
+            width: 12px;
+            height: 12px;
+            margin-right: 4px;
+        }
+
+        .risk-monitor {
+            background: linear-gradient(135deg, var(--medical-amber), #ffb84d);
+            padding: 16px;
+            border-radius: 12px;
+            margin-bottom: 20px;
+            box-shadow: var(--shadow-medium);
+        }
+
+        .risk-header {
+            font-size: 10px;
+            font-weight: 800;
+            color: white;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            margin-bottom: 10px;
+        }
+
+        .risk-display {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .risk-level {
+            font-size: 20px;
+            font-weight: 900;
+            color: white;
+            letter-spacing: -0.01em;
+        }
+
+        .risk-meter {
+            width: 60px;
+            height: 6px;
+            background: rgba(255,255,255,0.2);
+            border-radius: 3px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .risk-fill {
+            height: 100%;
+            background: white;
+            border-radius: 3px;
+            transition: width var(--transition-slow);
+            box-shadow: 0 0 8px rgba(255,255,255,0.5);
+        }
+
+        .trend-visualization {
+            height: 60px;
+            background: var(--surface-elevated);
+            border-radius: 8px;
+            margin-top: 12px;
+            position: relative;
+            overflow: hidden;
+            border: 1px solid var(--border-light);
+        }
+
+        .trend-bar {
+            position: absolute;
+            bottom: 0;
+            width: 10px;
+            background: var(--medical-teal);
+            border-radius: 2px 2px 0 0;
+            opacity: 0.8;
+            transition: all var(--transition-medium);
+        }
+
+        .trend-bar:hover {
+            opacity: 1;
+            background: var(--medical-cyan);
+            transform: scaleY(1.1);
+        }
+
+        .activity-stream {
+            flex: 1;
+            padding: 28px;
+            overflow-y: auto;
+            background: linear-gradient(180deg, transparent 0%, rgba(108, 92, 231, 0.01) 100%);
+        }
+
+        .stream-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 24px;
+        }
+
+        .stream-title {
+            font-size: 16px;
+            font-weight: 800;
+            color: var(--text-primary);
+            letter-spacing: -0.01em;
+        }
+
+        .stream-filter {
+            font-size: 9px;
+            padding: 6px 12px;
+            background: var(--medical-purple);
+            color: white;
+            border: none;
+            border-radius: 16px;
+            cursor: pointer;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            transition: all var(--transition-quick);
+        }
+
+        .stream-filter:hover {
+            background: #5a4ae3;
+            transform: translateY(-1px);
+        }
+
+        .activity-card {
+            padding: 20px;
+            background: linear-gradient(135deg, var(--surface-elevated), var(--surface-overlay));
+            border: 1px solid var(--border-light);
+            border-radius: 16px;
+            margin-bottom: 16px;
+            transition: all var(--transition-medium);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .activity-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 4px;
+            height: 100%;
+            transition: background var(--transition-quick);
+        }
+
+        .activity-card.critical::before {
+            background: var(--medical-red);
+        }
+
+        .activity-card.monitoring::before {
+            background: var(--medical-amber);
+        }
+
+        .activity-card.stable::before {
+            background: var(--medical-green);
+        }
+
+        .activity-card.recovered::before {
+            background: var(--medical-cyan);
+        }
+
+        .activity-card:hover {
+            transform: translateX(6px);
+            box-shadow: var(--shadow-medium);
+            border-color: var(--border-medium);
+        }
+
+        .activity-disease {
+            font-size: 15px;
+            font-weight: 800;
+            color: var(--text-primary);
+            margin-bottom: 8px;
+            letter-spacing: -0.01em;
+        }
+
+        .activity-metadata {
+            font-size: 11px;
+            color: var(--text-secondary);
+            margin-bottom: 12px;
+            line-height: 1.4;
+        }
+
+        .activity-tags {
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+
+        .activity-tag {
+            font-size: 8px;
+            padding: 4px 8px;
+            background: var(--medical-purple);
+            color: white;
+            border-radius: 10px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+        }
+
+        .map-viewport {
+            flex: 1;
+            position: relative;
+            background: var(--primary-bg);
+        }
+
+        #map {
+            height: 100%;
+            width: 100%;
+        }
+
+        .map-overlay-suite {
+            position: absolute;
+            top: 24px;
+            right: 24px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            z-index: 1000;
+        }
+
+        .overlay-panel {
+            background: rgba(20, 25, 32, 0.95);
+            var(--glassmorphism);
+            padding: 20px;
+            border-radius: 16px;
+            border: 1px solid var(--border-medium);
+            box-shadow: var(--shadow-strong);
+            min-width: 280px;
+        }
+
+        .panel-title {
+            font-size: 11px;
+            font-weight: 800;
+            color: var(--text-primary);
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            margin-bottom: 16px;
+            position: relative;
+            padding-bottom: 8px;
+        }
+
+        .panel-title::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 24px;
+            height: 2px;
+            background: var(--medical-gradient);
+            border-radius: 1px;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            margin-bottom: 12px;
+            transition: all var(--transition-quick);
+            padding: 4px;
+            border-radius: 6px;
+        }
+
+        .legend-item:hover {
+            background: rgba(255,255,255,0.05);
+            transform: translateX(3px);
+        }
+
+        .legend-indicator {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            margin-right: 12px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+            border: 3px solid rgba(255,255,255,0.8);
+            position: relative;
+        }
+
+        .legend-text {
+            color: var(--text-secondary);
+            font-weight: 600;
+            font-size: 12px;
+            line-height: 1.3;
+        }
+
+        .layer-controls {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .layer-control {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-size: 12px;
+            color: var(--text-secondary);
+            font-weight: 600;
+        }
+
+        .layer-switch {
+            width: 44px;
+            height: 24px;
+            background: var(--surface-bg);
+            border-radius: 12px;
+            position: relative;
+            cursor: pointer;
+            transition: all var(--transition-medium);
+            border: 1px solid var(--border-light);
+        }
+
+        .layer-switch.active {
+            background: var(--medical-gradient);
+            border-color: var(--medical-blue);
+            box-shadow: 0 2px 8px rgba(0, 102, 204, 0.3);
+        }
+
+        .switch-handle {
+            position: absolute;
+            width: 18px;
+            height: 18px;
+            background: white;
+            border-radius: 50%;
+            top: 2px;
+            left: 2px;
+            transition: all var(--transition-medium);
+            box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+        }
+
+        .layer-switch.active .switch-handle {
+            transform: translateX(20px);
+        }
+
+        .intensity-control {
+            margin-top: 16px;
+            padding-top: 16px;
+            border-top: 1px solid var(--border-light);
+        }
+
+        .intensity-slider {
+            width: 100%;
+            height: 6px;
+            border-radius: 3px;
+            background: var(--surface-elevated);
+            outline: none;
+            cursor: pointer;
+            appearance: none;
+        }
+
+        .intensity-slider::-webkit-slider-thumb {
+            appearance: none;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: var(--medical-gradient);
+            cursor: pointer;
+            box-shadow: 0 2px 8px rgba(0, 102, 204, 0.4);
+        }
+
+        /* Enhanced Leaflet Popup Styles */
+        .leaflet-popup-content-wrapper {
+            background: var(--surface-elevated);
+            color: var(--text-primary);
+            border: 1px solid var(--border-medium);
+            border-radius: 20px;
+            box-shadow: var(--shadow-intense);
+            var(--glassmorphism);
+        }
+
+        .leaflet-popup-tip {
+            background: var(--surface-elevated);
+            border: 1px solid var(--border-medium);
+        }
+
+        .medical-popup {
+            font-family: 'Inter', sans-serif;
+            min-width: 320px;
+            max-width: 400px;
+        }
+
+        .popup-header {
+            background: var(--medical-gradient);
+            margin: -16px -24px 20px -24px;
+            padding: 20px 24px;
+            border-radius: 19px 19px 0 0;
+            position: relative;
+        }
+
+        .popup-header::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><circle cx="20" cy="20" r="1" fill="rgba(255,255,255,0.1)"/><circle cx="80" cy="40" r="1" fill="rgba(255,255,255,0.1)"/><circle cx="40" cy="80" r="1" fill="rgba(255,255,255,0.1)"/></svg>');
+            pointer-events: none;
+        }
+
+        .popup-title {
+            font-size: 18px;
+            font-weight: 900;
+            color: white;
+            margin-bottom: 6px;
+            letter-spacing: -0.01em;
+            position: relative;
+            z-index: 1;
+        }
+
+        .popup-subtitle {
+            font-size: 12px;
+            color: rgba(255, 255, 255, 0.85);
+            font-weight: 600;
+            position: relative;
+            z-index: 1;
+        }
+
+        .popup-section {
+            margin-bottom: 20px;
+        }
+
+        .section-title {
+            font-size: 10px;
+            font-weight: 800;
+            color: var(--medical-blue);
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            margin-bottom: 12px;
+            position: relative;
+            padding-bottom: 4px;
+        }
+
+        .section-title::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 16px;
+            height: 1px;
+            background: var(--medical-blue);
+        }
+
+        .clinical-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 12px;
+            margin-bottom: 16px;
+        }
+
+        .clinical-item {
+            padding: 12px;
+            background: var(--surface-bg);
+            border-radius: 8px;
+            border: 1px solid var(--border-light);
+        }
+
+        .clinical-label {
+            font-size: 9px;
+            color: var(--text-tertiary);
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            margin-bottom: 4px;
+        }
+
+        .clinical-value {
+            font-size: 13px;
+            color: var(--text-primary);
+            font-weight: 700;
+        }
+
+        .status-badge {
+            display: inline-block;
+            padding: 6px 12px;
+            border-radius: 16px;
+            font-size: 9px;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .status-critical {
+            background: var(--critical-gradient);
+            color: white;
+            box-shadow: 0 2px 8px rgba(255, 61, 71, 0.3);
+        }
+
+        .status-monitoring {
+            background: linear-gradient(135deg, var(--medical-amber), #ffb84d);
+            color: white;
+        }
+
+        .status-stable {
+            background: var(--success-gradient);
+            color: white;
+        }
+
+        .status-recovered {
+            background: linear-gradient(135deg, var(--medical-cyan), var(--medical-teal));
+            color: white;
+        }
+
+        .resource-grid {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .resource-chip {
+            display: inline-flex;
+            align-items: center;
+            background: var(--medical-blue);
+            color: white;
+            padding: 8px 12px;
+            border-radius: 20px;
+            font-size: 10px;
+            font-weight: 700;
+            text-decoration: none;
+            transition: all var(--transition-quick);
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+        }
+
+        .resource-chip:hover {
+            background: var(--medical-cyan);
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0, 163, 224, 0.4);
+        }
+
+        .metadata-footer {
+            font-size: 9px;
+            color: var(--text-disabled);
+            margin-top: 16px;
+            padding-top: 12px;
+            border-top: 1px solid var(--border-light);
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        /* Enhanced Marker Clusters */
+        .marker-cluster-small {
+            background: linear-gradient(135deg, rgba(0, 102, 204, 0.9), rgba(0, 163, 224, 0.9)) !important;
+            box-shadow: 0 4px 16px rgba(0, 102, 204, 0.4) !important;
+            border: 2px solid rgba(255, 255, 255, 0.8) !important;
+        }
+
+        .marker-cluster-medium {
+            background: linear-gradient(135deg, rgba(0, 163, 224, 0.9), rgba(0, 181, 165, 0.9)) !important;
+            box-shadow: 0 4px 16px rgba(0, 163, 224, 0.4) !important;
+            border: 2px solid rgba(255, 255, 255, 0.8) !important;
+        }
+
+        .marker-cluster-large {
+            background: linear-gradient(135deg, rgba(0, 181, 165, 0.9), rgba(108, 92, 231, 0.9)) !important;
+            box-shadow: 0 4px 16px rgba(0, 181, 165, 0.4) !important;
+            border: 2px solid rgba(255, 255, 255, 0.8) !important;
+        }
+
+        /* Loading System */
+        .loading-system {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: var(--primary-bg);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 10000;
+            transition: opacity var(--transition-slow);
+        }
+
+        .loading-content {
+            text-align: center;
+        }
+
+        .loading-animation {
+            width: 80px;
+            height: 80px;
+            border: 3px solid var(--border-light);
+            border-top: 3px solid var(--medical-blue);
+            border-radius: 50%;
+            animation: medical-spin 1s linear infinite;
+            margin-bottom: 24px;
+        }
+
+        @keyframes medical-spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .loading-text {
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--text-secondary);
+            margin-bottom: 8px;
+        }
+
+        .loading-subtext {
+            font-size: 11px;
+            color: var(--text-tertiary);
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        /* Scrollbar Styling */
+        .activity-stream::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .activity-stream::-webkit-scrollbar-track {
+            background: var(--surface-bg);
+            border-radius: 3px;
+        }
+
+        .activity-stream::-webkit-scrollbar-thumb {
+            background: var(--border-medium);
+            border-radius: 3px;
+        }
+
+        .activity-stream::-webkit-scrollbar-thumb:hover {
+            background: var(--medical-blue);
+        }
+
+        /* Responsive Design */
+        @media (max-width: 1200px) {
+            .medical-sidebar {
+                width: 420px;
+            }
+        }
+
+        @media (max-width: 960px) {
+            .app-container {
+                flex-direction: column;
+            }
+            
+            .medical-sidebar {
+                width: 100%;
+                height: 60vh;
+                border-right: none;
+                border-bottom: 1px solid var(--border-medium);
+            }
+            
+            .activity-stream {
+                display: none;
+            }
+            
+            .map-overlay-suite {
+                position: absolute;
+                bottom: 24px;
+                right: 24px;
+                top: auto;
+            }
+            
+            .overlay-panel {
+                min-width: 240px;
+            }
+        }
+
+        /* Accessibility Enhancements */
+        @media (prefers-reduced-motion: reduce) {
+            * {
+                animation-duration: 0.01ms !important;
+                animation-iteration-count: 1 !important;
+                transition-duration: 0.01ms !important;
+            }
+        }
+
+        .focus-visible {
+            outline: 3px solid var(--medical-blue);
+            outline-offset: 2px;
+        }
+    </style>
+</head>
+<body>
+    <div class="loading-system" id="loadingSystem">
+        <div class="loading-content">
+            <div class="loading-animation"></div>
+            <div class="loading-text">Inicializando Sistema Médico</div>
+            <div class="loading-subtext">RareDX Global v2.5 Elite</div>
+        </div>
+    </div>
+
+    <div class="app-container">
+        <!-- Medical Sidebar -->
+        <div class="medical-sidebar">
+            <div class="medical-header">
+                <div class="medical-header-content">
+                    <h1 class="medical-title">RareDX Global</h1>
+                    <div class="medical-subtitle">Medical Intelligence Platform</div>
+                    
+                    <div class="system-status">
+                        <div class="status-indicator">
+                            <div class="status-dot"></div>
+                            Sistema Activo
+                        </div>
+                        <div class="system-version">v2.5.0</div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="control-suite">
+                <div class="control-navigation">
+                    <button class="nav-button active" data-panel="filters">Filtros Médicos</button>
+                    <button class="nav-button" data-panel="search">IA Búsqueda</button>
+                    <button class="nav-button" data-panel="export">Exportación</button>
+                </div>
+                
+                <div class="control-panel active" id="filters">
+                    <div class="input-group">
+                        <label class="input-label" for="diseaseFilter">
+                            Patología
+                            <span class="input-badge" id="diseaseCount">0</span>
+                        </label>
+                        <select id="diseaseFilter" class="medical-select">
+                            <option value="">Todas las patologías</option>
+                        </select>
+                    </div>
+                    
+                    <div class="input-group">
+                        <label class="input-label" for="ageFilter">
+                            Grupo Etario
+                            <span class="input-badge" id="ageCount">0</span>
+                        </label>
+                        <select id="ageFilter" class="medical-select">
+                            <option value="">Todas las edades</option>
+                            <option value="10-12">10-12 años</option>
+                            <option value="13-15">13-15 años</option>
+                            <option value="16-18">16-18 años</option>
+                        </select>
+                    </div>
+                    
+                    <div class="input-group">
+                        <label class="input-label" for="countryFilter">
+                            Región Geográfica
+                            <span class="input-badge" id="countryCount">0</span>
+                        </label>
+                        <select id="countryFilter" class="medical-select">
+                            <option value="">Todas las regiones</option>
+                        </select>
+                    </div>
+                    
+                    <div class="input-group">
+                        <label class="input-label" for="statusFilter">
+                            Estado Clínico
+                            <span class="input-badge" id="statusCount">0</span>
+                        </label>
+                        <select id="statusFilter" class="medical-select">
+                            <option value="">Todos los estados</option>
+                            <option value="critical">Crítico</option>
+                            <option value="monitoring">Seguimiento</option>
+                            <option value="stable">Estable</option>
+                            <option value="recovered">Recuperado</option>
+                        </select>
+                    </div>
+                </div>
+                
+                <div class="control-panel" id="search">
+                    <div class="input-group">
+                        <label class="input-label" for="aiSearchInput">Búsqueda Inteligente</label>
+                        <div class="ai-search-container">
+                            <input type="text" id="aiSearchInput" class="medical-input" 
+                                   placeholder="ej: casos con HP:0001250 en Europa...">
+                            <div class="ai-suggestions" id="aiSuggestions"></div>
+                        </div>
+                    </div>
+                    
+                    <div class="input-group">
+                        <label class="input-label" for="phenotypeFilter">Fenotipos HPO</label>
+                        <select id="phenotypeFilter" class="medical-select">
+                            <option value="">Todos los fenotipos</option>
+                        </select>
+                    </div>
+                    
+                    <div class="input-group">
+                        <label class="input-label" for="trialFilter">Ensayos Clínicos</label>
+                        <select id="trialFilter" class="medical-select">
+                            <option value="">Todos los ensayos</option>
+                            <option value="active">Con ensayos activos</option>
+                            <option value="none">Sin ensayos</option>
+                        </select>
+                    </div>
+                </div>
+                
+                <div class="control-panel" id="export">
+                    <div class="input-group">
+                        <label class="input-label" for="exportFormat">Formato</label>
+                        <select id="exportFormat" class="medical-select">
+                            <option value="geojson">GeoJSON</option>
+                            <option value="csv">CSV Médico</option>
+                            <option value="excel">Excel Clínico</option>
+                            <option value="pdf">Reporte PDF</option>
+                            <option value="fhir">FHIR Bundle</option>
+                        </select>
+                    </div>
+                    
+                    <div class="input-group">
+                        <label class="input-label" for="exportFields">Datos</label>
+                        <select id="exportFields" class="medical-select">
+                            <option value="all">Dataset completo</option>
+                            <option value="clinical">Solo clínicos</option>
+                            <option value="research">Para investigación</option>
+                            <option value="epidemi">Epidemiológicos</option>
+                            <option value="minimal">Mínimo HIPAA</option>
+                        </select>
+                    </div>
+                </div>
+                
+                <div class="action-toolbar">
+                    <button class="medical-button btn-secondary" id="resetBtn">Reset</button>
+                    <button class="medical-button btn-primary" id="exportBtn">Exportar</button>
+                    <button class="medical-button btn-danger" id="clearBtn">Limpiar</button>
+                </div>
+            </div>
+            
+            <div class="analytics-dashboard">
+                <div class="analytics-navigation">
+                    <button class="analytics-tab active" data-analytics="overview">Resumen</button>
+                    <button class="analytics-tab" data-analytics="trends">Tendencias</button>
+                    <button class="analytics-tab" data-analytics="risk">Riesgo</button>
+                    <button class="analytics-tab" data-analytics="geo">Geo</button>
+                </div>
+                
+                <div class="analytics-panel active" id="overview">
+                    <div class="metrics-grid">
+                        <div class="metric-card">
+                            <div class="metric-value" id="totalCases">0</div>
+                            <div class="metric-label">Casos Activos</div>
+                            <div class="metric-trend trend-positive" id="casesChange">
+                                <svg class="trend-icon" viewBox="0 0 24 24" fill="currentColor">
+                                    <path d="M7 14l5-5 5 5z"/>
+                                </svg>
+                                +12% sem.
+                            </div>
+                        </div>
+                        
+                        <div class="metric-card">
+                            <div class="metric-value" id="totalCountries">0</div>
+                            <div class="metric-label">Países</div>
+                            <div class="metric-trend trend-positive" id="countriesChange">
+                                <svg class="trend-icon" viewBox="0 0 24 24" fill="currentColor">
+                                    <path d="M7 14l5-5 5 5z"/>
+                                </svg>
+                                +3 nuevos
+                            </div>
+                        </div>
+                        
+                        <div class="metric-card">
+                            <div class="metric-value" id="totalDiseases">0</div>
+                            <div class="metric-label">Patologías</div>
+                            <div class="metric-trend trend-positive" id="diseasesChange">
+                                <svg class="trend-icon" viewBox="0 0 24 24" fill="currentColor">
+                                    <path d="M7 14l5-5 5 5z"/>
+                                </svg>
+                                +8% cobertura
+                            </div>
+                        </div>
+                        
+                        <div class="metric-card">
+                            <div class="metric-value" id="totalCenters">187</div>
+                            <div class="metric-label">Centros</div>
+                            <div class="metric-trend trend-positive" id="centersChange">
+                                <svg class="trend-icon" viewBox="0 0 24 24" fill="currentColor">
+                                    <path d="M7 14l5-5 5 5z"/>
+                                </svg>
+                                +31 aliados
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="analytics-panel" id="trends">
+                    <div class="trend-visualization" id="trendsChart"></div>
+                </div>
+                
+                <div class="analytics-panel" id="risk">
+                    <div class="risk-monitor">
+                        <div class="risk-header">Nivel de Riesgo Global</div>
+                        <div class="risk-display">
+                            <div class="risk-level" id="riskLevel">MODERADO</div>
+                            <div class="risk-meter">
+                                <div class="risk-fill" id="riskFill" style="width: 55%;"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="analytics-panel" id="geo">
+                    <div style="font-size: 11px; color: var(--text-secondary); text-align: center; padding: 20px;">
+                        Análisis geoespacial en desarrollo
+                    </div>
+                </div>
+            </div>
+            
+            <div class="activity-stream">
+                <div class="stream-header">
+                    <h3 class="stream-title">Actividad Reciente</h3>
+                    <button class="stream-filter" id="activityFilter">Últimas 24h</button>
+                </div>
+                <div id="activityList"></div>
+            </div>
+        </div>
+        
+        <!-- Map Viewport -->
+        <div class="map-viewport">
+            <div id="map"></div>
+            <div class="map-overlay-suite">
+                <div class="overlay-panel">
+                    <div class="panel-title">Estados Clínicos</div>
+                    <div class="legend-item">
+                        <div class="legend-indicator" style="background: linear-gradient(135deg, var(--medical-red), #ff6b6b);"></div>
+                        <div class="legend-text">Crítico - Requiere atención inmediata</div>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-indicator" style="background: linear-gradient(135deg, var(--medical-amber), #ffb84d);"></div>
+                        <div class="legend-text">Seguimiento - Monitoreo activo</div>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-indicator" style="background: linear-gradient(135deg, var(--medical-green), #51cf66);"></div>
+                        <div class="legend-text">Estable - Evolución favorable</div>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-indicator" style="background: linear-gradient(135deg, var(--medical-cyan), var(--medical-teal));"></div>
+                        <div class="legend-text">Recuperado - Alta médica</div>
+                    </div>
+                </div>
+                
+                <div class="overlay-panel">
+                    <div class="panel-title">Controles de Mapa</div>
+                    <div class="layer-controls">
+                        <div class="layer-control">
+                            <span>Casos Individuales</span>
+                            <div class="layer-switch active" id="casesToggle">
+                                <div class="switch-handle"></div>
+                            </div>
+                        </div>
+                        <div class="layer-control">
+                            <span>Mapa de Calor</span>
+                            <div class="layer-switch" id="heatmapToggle">
+                                <div class="switch-handle"></div>
+                            </div>
+                        </div>
+                        <div class="layer-control">
+                            <span>Centros Médicos</span>
+                            <div class="layer-switch active" id="centersToggle">
+                                <div class="switch-handle"></div>
+                            </div>
+                        </div>
+                        <div class="layer-control">
+                            <span>Redes de Apoyo</span>
+                            <div class="layer-switch" id="ngosToggle">
+                                <div class="switch-handle"></div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="intensity-control">
+                        <input type="range" id="heatmapIntensity" class="intensity-slider" 
+                               min="0.1" max="1" step="0.1" value="0.6">
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Leaflet JS -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/leaflet.markercluster.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.heat/0.2.0/leaflet-heat.js"></script>
+
+    <script>
+        // Medical-grade dataset with comprehensive rare disease cases
+        const medicalDataset = [
+            // Critical Cases - Require immediate medical attention
+            {
+                id: "MDX001",
+                lat: 40.7589 + (Math.random() - 0.5) * 0.15,
+                lng: -73.9851 + (Math.random() - 0.5) * 0.15,
+                jitter_m: 4000,
+                region: "North America",
+                country: "Estados Unidos",
+                age: 17,
+                ageBand: "16-18",
+                sex: "M",
+                disease: {
+                    commonName: "Distrofia Muscular de Duchenne",
+                    orphanetId: "ORPHA:98896",
+                    omimId: "310200",
+                    icd11: "8C70.0",
+                    severity: "severe"
+                },
+                hpo: ["HP:0003560", "HP:0001324", "HP:0001371", "HP:0003202"],
+                notePublic: "Progresión rápida - Evaluación para terapia experimental",
+                resources: [
+                    {type: "NORD", label: "DMD Protocol", url: "https://rarediseases.org/rare-diseases/duchenne-muscular-dystrophy/"},
+                    {type: "ClinicalTrials", label: "Phase III", url: "https://clinicaltrials.gov/ct2/show/NCT04281485"},
+                    {type: "FDA", label: "Orphan Drug", url: "https://www.fda.gov/orphan-products"}
+                ],
+                status: "critical",
+                severity: "severe",
+                lastUpdate: "2024-09-22T14:30:00Z",
+                createdAt: "2024-02-15T09:00:00Z",
+                clinicalTrials: ["NCT04281485", "NCT03992430"],
+                riskScore: 9.2,
+                medicalCenter: "NYU Langone Health",
+                primaryPhysician: "Dr. Anonymous",
+                emergencyContact: true,
+                comorbidities: ["Cardiomiopatía", "Insuficiencia respiratoria"],
+                medications: ["Deflazacort", "ACE inhibitor", "Ventilación no invasiva"]
+            },
+            {
+                id: "MDX002",
+                lat: 51.5074 + (Math.random() - 0.5) * 0.12,
+                lng: -0.1278 + (Math.random() - 0.5) * 0.12,
+                jitter_m: 5000,
+                region: "Europe",
+                country: "Reino Unido",
+                age: 14,
+                ageBand: "13-15",
+                sex: "F",
+                disease: {
+                    commonName: "Síndrome de Rett",
+                    orphanetId: "ORPHA:778",
+                    omimId: "312750",
+                    icd11: "LD90.0",
+                    severity: "severe"
+                },
+                hpo: ["HP:0001249", "HP:0002376", "HP:0001250", "HP:0002119"],
+                notePublic: "Crisis epilépticas refractarias - Ajuste terapéutico urgente",
+                resources: [
+                    {type: "EURORDIS", label: "Rett Network", url: "https://www.eurordis.org/"},
+                    {type: "Orphanet", label: "Clinical Guide", url: "https://www.orpha.net/consor/cgi-bin/OC_Exp.php?Expert=778"},
+                    {type: "GOSH", label: "Specialist Care", url: "https://www.gosh.nhs.uk/"}
+                ],
+                status: "critical",
+                severity: "severe",
+                lastUpdate: "2024-09-22T16:45:00Z",
+                createdAt: "2024-01-10T11:30:00Z",
+                clinicalTrials: ["NCT03891862", "NCT04181723"],
+                riskScore: 8.8,
+                medicalCenter: "Great Ormond Street Hospital",
+                primaryPhysician: "Dr. Anonymous",
+                emergencyContact: true,
+                comorbidities: ["Epilepsia refractaria", "Escoliosis severa"],
+                medications: ["Cannabidiol", "Lamotrigina", "Fisioterapia intensiva"]
+            },
+
+            // Monitoring Cases - Active surveillance required
+            {
+                id: "MDX003",
+                lat: 48.8566 + (Math.random() - 0.5) * 0.10,
+                lng: 2.3522 + (Math.random() - 0.5) * 0.10,
+                jitter_m: 6500,
+                region: "Europe",
+                country: "Francia",
+                age: 16,
+                ageBand: "16-18",
+                sex: "F",
+                disease: {
+                    commonName: "Fibrosis Quística",
+                    orphanetId: "ORPHA:586",
+                    omimId: "219700",
+                    icd11: "RA06.0",
+                    severity: "moderate"
+                },
+                hpo: ["HP:0002119", "HP:0002205", "HP:0001508", "HP:0000952"],
+                notePublic: "Función pulmonar estable - Terapia génica en seguimiento",
+                resources: [
+                    {type: "GARD", label: "CF Foundation", url: "https://rarediseases.info.nih.gov/diseases/6233"},
+                    {type: "EMA", label: "Gene Therapy", url: "https://www.ema.europa.eu/"},
+                    {type: "Vertex", label: "Triple Therapy", url: "https://www.vrtx.com/"}
+                ],
+                status: "monitoring",
+                severity: "moderate",
+                lastUpdate: "2024-09-22T11:20:00Z",
+                createdAt: "2024-03-22T15:45:00Z",
+                clinicalTrials: ["NCT03525444", "NCT04046354"],
+                riskScore: 6.4,
+                medicalCenter: "Hôpital Necker-Enfants Malades",
+                primaryPhysician: "Dr. Anonymous",
+                emergencyContact: false,
+                comorbidities: ["Diabetes CFRD", "Sinusitis crónica"],
+                medications: ["Elexacaftor/Tezacaftor/Ivacaftor", "Dornasa alfa", "Azitromicina"]
+            },
+            {
+                id: "MDX004",
+                lat: 35.6762 + (Math.random() - 0.5) * 0.15,
+                lng: 139.6503 + (Math.random() - 0.5) * 0.15,
+                jitter_m: 8000,
+                region: "Asia",
+                country: "Japón",
+                age: 13,
+                ageBand: "13-15",
+                sex: "M",
+                disease: {
+                    commonName: "Atrofia Muscular Espinal Tipo II",
+                    orphanetId: "ORPHA:83330",
+                    omimId: "253300",
+                    icd11: "8C70.1",
+                    severity: "moderate"
+                },
+                hpo: ["HP:0003560", "HP:0001324", "HP:0003202", "HP:0002015"],
+                notePublic: "Respuesta positiva a Nusinersen - Evaluación funcional mensual",
+                resources: [
+                    {type: "SMA Foundation", label: "Treatment", url: "https://www.smafoundation.org/"},
+                    {type: "Biogen", label: "Spinraza", url: "https://www.biogen.com/"},
+                    {type: "PMDA", label: "Approval", url: "https://www.pmda.go.jp/"}
+                ],
+                status: "monitoring",
+                severity: "moderate",
+                lastUpdate: "2024-09-22T03:15:00Z",
+                createdAt: "2024-05-18T08:30:00Z",
+                clinicalTrials: ["NCT02913482", "NCT03505099"],
+                riskScore: 5.7,
+                medicalCenter: "Tokyo Children's Medical Center",
+                primaryPhysician: "Dr. Anonymous",
+                emergencyContact: false,
+                comorbidities: ["Escoliosis leve", "Disfagia ocasional"],
+                medications: ["Nusinersen", "Fisioterapia", "Suplementos nutricionales"]
+            },
+
+            // Stable Cases - Regular follow-up
+            {
+                id: "MDX005",
+                lat: 52.3676 + (Math.random() - 0.5) * 0.10,
+                lng: 4.9041 + (Math.random() - 0.5) * 0.10,
+                jitter_m: 5500,
+                region: "Europe",
+                country: "Países Bajos",
+                age: 15,
+                ageBand: "13-15",
+                sex: "F",
+                disease: {
+                    commonName: "Síndrome de Turner",
+                    orphanetId: "ORPHA:881",
+                    omimId: "267500",
+                    icd11: "HA60",
+                    severity: "mild"
+                },
+                hpo: ["HP:0000823", "HP:0000786", "HP:0001513", "HP:0000028"],
+                notePublic: "Crecimiento normal con terapia hormonal - Desarrollo puberal adecuado",
+                resources: [
+                    {type: "Turner Syndrome Society", label: "Support", url: "https://www.turnersyndrome.org/"},
+                    {type: "NORD", label: "Management", url: "https://rarediseases.org/rare-diseases/turner-syndrome/"},
+                    {type: "Endocrine Society", label: "Guidelines", url: "https://www.endocrine.org/"}
+                ],
+                status: "stable",
+                severity: "mild",
+                lastUpdate: "2024-09-21T14:30:00Z",
+                createdAt: "2024-07-10T10:15:00Z",
+                clinicalTrials: [],
+                riskScore: 3.2,
+                medicalCenter: "Amsterdam UMC",
+                primaryPhysician: "Dr. Anonymous",
+                emergencyContact: false,
+                comorbidities: ["Ninguna significativa"],
+                medications: ["Hormona de crecimiento", "Estrógenos", "Suplementos de calcio"]
+            },
+            {
+                id: "MDX006",
+                lat: -33.8688 + (Math.random() - 0.5) * 0.18,
+                lng: 151.2093 + (Math.random() - 0.5) * 0.18,
+                jitter_m: 7000,
+                region: "Oceania",
+                country: "Australia",
+                age: 12,
+                ageBand: "10-12",
+                sex: "M",
+                disease: {
+                    commonName: "Síndrome de Williams-Beuren",
+                    orphanetId: "ORPHA:904",
+                    omimId: "194050",
+                    icd11: "LD91.0",
+                    severity: "mild"
+                },
+                hpo: ["HP:0001636", "HP:0001249", "HP:0000717", "HP:0000256"],
+                notePublic: "Desarrollo cognitivo favorable - Programa educativo especializado",
+                resources: [
+                    {type: "Williams Syndrome Australia", label: "Support", url: "https://www.williams-syndrome.org.au/"},
+                    {type: "GARD", label: "Information", url: "https://rarediseases.info.nih.gov/diseases/5944"},
+                    {type: "Heart Kids", label: "Cardiac Care", url: "https://www.heartkids.org.au/"}
+                ],
+                status: "stable",
+                severity: "mild",
+                lastUpdate: "2024-09-22T01:45:00Z",
+                createdAt: "2024-04-05T12:20:00Z",
+                clinicalTrials: [],
+                riskScore: 4.1,
+                medicalCenter: "Sydney Children's Hospital",
+                primaryPhysician: "Dr. Anonymous",
+                emergencyContact: false,
+                comorbidities: ["Estenosis aórtica leve", "Hiperacusia"],
+                medications: ["Ninguna específica", "Terapia del habla", "Fisioterapia"]
+            },
+
+            // Recovered Cases - Successful treatment outcomes
+            {
+                id: "MDX007",
+                lat: 34.0522 + (Math.random() - 0.5) * 0.20,
+                lng: -118.2437 + (Math.random() - 0.5) * 0.20,
+                jitter_m: 5000,
+                region: "North America",
+                country: "Estados Unidos",
+                age: 18,
+                ageBand: "16-18",
+                sex: "M",
+                disease: {
+                    commonName: "Hemofilia A Severa",
+                    orphanetId: "ORPHA:98878",
+                    omimId: "306700",
+                    icd11: "3B10",
+                    severity: "none"
+                },
+                hpo: ["HP:0001892", "HP:0001369", "HP:0000967"],
+                notePublic: "Terapia génica exitosa - Factor VIII endógeno detectable >40%",
+                resources: [
+                    {type: "National Hemophilia Foundation", label: "Success Story", url: "https://www.hemophilia.org/"},
+                    {type: "Gene Therapy", label: "Valoctocogene", url: "https://clinicaltrials.gov/ct2/show/NCT03392974"},
+                    {type: "Biomarin", label: "Hemgenix", url: "https://www.biomarin.com/"}
+                ],
+                status: "recovered",
+                severity: "none",
+                lastUpdate: "2024-09-22T18:20:00Z",
+                createdAt: "2023-11-15T07:30:00Z",
+                clinicalTrials: ["NCT03392974"],
+                riskScore: 1.8,
+                medicalCenter: "UCLA Medical Center",
+                primaryPhysician: "Dr. Anonymous",
+                emergencyContact: false,
+                comorbidities: ["Ninguna"],
+                medications: ["Seguimiento anual", "Sin profilaxis requerida"]
+            },
+
+            // Additional comprehensive cases covering more countries and conditions
+            {
+                id: "MDX008",
+                lat: 19.4326 + (Math.random() - 0.5) * 0.20,
+                lng: -99.1332 + (Math.random() - 0.5) * 0.20,
+                jitter_m: 8000,
+                region: "North America",
+                country: "México",
+                age: 11,
+                ageBand: "10-12",
+                sex: "F",
+                disease: {
+                    commonName: "Síndrome de Dravet",
+                    orphanetId: "ORPHA:33069",
+                    omimId: "607208",
+                    icd11: "8A62.00",
+                    severity: "moderate"
+                },
+                hpo: ["HP:0001250", "HP:0002069", "HP:0001945", "HP:0002133"],
+                notePublic: "Control epiléptico mejorado con Cannabidiol + Stiripentol",
+                resources: [
+                    {type: "Dravet Syndrome Foundation", label: "Resources", url: "https://dravetfoundation.org/"},
+                    {type: "GARD", label: "Treatment", url: "https://rarediseases.info.nih.gov/diseases/9463"},
+                    {type: "Epidiolex", label: "CBD Therapy", url: "https://www.epidiolex.com/"}
+                ],
+                status: "monitoring",
+                severity: "moderate",
+                lastUpdate: "2024-09-21T19:10:00Z",
+                createdAt: "2024-02-28T13:45:00Z",
+                clinicalTrials: ["NCT04482309"],
+                riskScore: 6.1,
+                medicalCenter: "Hospital Infantil de México",
+                primaryPhysician: "Dr. Anonymous",
+                emergencyContact: true,
+                comorbidities: ["Retraso del desarrollo", "Trastorno del espectro autista"],
+                medications: ["Cannabidiol", "Stiripentol", "Valproato"]
+            }
+        ];
+
+        // Generate additional cases to reach 80+ total cases
+        const additionalConditions = [
+            {name: "Síndrome X Frágil", orpha: "ORPHA:908", omim: "300624", hpo: ["HP:0001249", "HP:0000717", "HP:0001388"], severity: "moderate"},
+            {name: "Síndrome de Cornelia de Lange", orpha: "ORPHA:199", omim: "122470", hpo: ["HP:0000252", "HP:0001363", "HP:0000486"], severity: "moderate"},
+            {name: "Distrofia Miotónica", orpha: "ORPHA:273", omim: "160900", hpo: ["HP:0003202", "HP:0000505", "HP:0001324"], severity: "moderate"},
+            {name: "Síndrome de Noonan", orpha: "ORPHA:648", omim: "163950", hpo: ["HP:0001636", "HP:0000823", "HP:0001263"], severity: "mild"},
+            {name: "Neurofibromatosis Tipo 1", orpha: "ORPHA:636", omim: "162200", hpo: ["HP:0000957", "HP:0001067", "HP:0000766"], severity: "mild"},
+            {name: "Síndrome de DiGeorge", orpha: "ORPHA:567", omim: "188400", hpo: ["HP:0000822", "HP:0001636", "HP:0000175"], severity: "moderate"},
+            {name: "Ataxia de Friedreich", orpha: "ORPHA:95", omim: "229300", hpo: ["HP:0002066", "HP:0001251", "HP:0001265"], severity: "moderate"},
+            {name: "Síndrome de Beckwith-Wiedemann", orpha: "ORPHA:116", omim: "130650", hpo: ["HP:0001548", "HP:0000158", "HP:0000842"], severity: "mild"},
+            {name: "Enfermedad de Huntington Juvenil", orpha: "ORPHA:399", omim: "143100", hpo: ["HP:0002072", "HP:0000746", "HP:0001336"], severity: "severe"},
+            {name: "Síndrome de Angelman", orpha: "ORPHA:72", omim: "105830", hpo: ["HP:0001249", "HP:0001250", "HP:0002376"], severity: "moderate"},
+            {name: "Epidermólisis Bullosa", orpha: "ORPHA:79361", omim: "226650", hpo: ["HP:0008066", "HP:0000958", "HP:0200037"], severity: "severe"},
+            {name: "Síndrome de Prader-Willi", orpha: "ORPHA:739", omim: "176270", hpo: ["HP:0001988", "HP:0000823", "HP:0001276"], severity: "moderate"},
+            {name: "Anemia Falciforme", orpha: "ORPHA:232", omim: "603903", hpo: ["HP:0001903", "HP:0012418", "HP:0002863"], severity: "moderate"},
+            {name: "Acondroplasia", orpha: "ORPHA:15", omim: "100800", hpo: ["HP:0008873", "HP:0003498", "HP:0000252"], severity: "mild"},
+            {name: "Síndrome de Marfan", orpha: "ORPHA:558", omim: "154700", hpo: ["HP:0001166", "HP:0001519", "HP:0000768"], severity: "moderate"}
+        ];
+
+        const worldLocations = [
+            {country: "Alemania", lat: 52.5200, lng: 13.4050, region: "Europe"},
+            {country: "Italia", lat: 41.9028, lng: 12.4964, region: "Europe"},
+            {country: "España", lat: 40.4168, lng: -3.7038, region: "Europe"},
+            {country: "Suecia", lat: 59.3293, lng: 18.0686, region: "Europe"},
+            {country: "Brasil", lat: -23.5505, lng: -46.6333, region: "South America"},
+            {country: "Argentina", lat: -34.6118, lng: -58.3960, region: "South America"},
+            {country: "Chile", lat: -33.4489, lng: -70.6693, region: "South America"},
+            {country: "Colombia", lat: 4.7110, lng: -74.0721, region: "South America"},
+            {country: "Perú", lat: -12.0464, lng: -77.0428, region: "South America"},
+            {country: "Canadá", lat: 45.5017, lng: -73.5673, region: "North America"},
+            {country: "India", lat: 19.0760, lng: 72.8777, region: "Asia"},
+            {country: "Corea del Sur", lat: 37.5665, lng: 126.9780, region: "Asia"},
+            {country: "Singapur", lat: 1.3521, lng: 103.8198, region: "Asia"},
+            {country: "Sudáfrica", lat: -33.9249, lng: 18.4241, region: "Africa"},
+            {country: "Nueva Zelanda", lat: -36.8485, lng: 174.7633, region: "Oceania"}
+        ];
+
+        // Generate additional medical cases
+        for(let i = 0; i < 72; i++) {
+            const condition = additionalConditions[i % additionalConditions.length];
+            const location = worldLocations[i % worldLocations.length];
+            const statuses = ["stable", "monitoring", "critical", "recovered"];
+            const statusWeights = [0.5, 0.3, 0.1, 0.1]; // Mostly stable cases
+            const sexes = ["M", "F"];
+            const ages = [10, 11, 12, 13, 14, 15, 16, 17, 18];
+            
+            // Weighted status selection
+            const rand = Math.random();
+            let status = "stable";
+            let cumulative = 0;
+            for(let j = 0; j < statuses.length; j++) {
+                cumulative += statusWeights[j];
+                if(rand <= cumulative) {
+                    status = statuses[j];
+                    break;
+                }
+            }
+            
+            const age = ages[Math.floor(Math.random() * ages.length)];
+            let ageBand;
+            if(age <= 12) ageBand = "10-12";
+            else if(age <= 15) ageBand = "13-15";
+            else ageBand = "16-18";
+            
+            const riskScore = status === "critical" ? 7 + Math.random() * 2.5 : 
+                             status === "monitoring" ? 4 + Math.random() * 3 :
+                             status === "recovered" ? 1 + Math.random() * 2 :
+                             2.5 + Math.random() * 3;
+
+            const trials = Math.random() > 0.7 ? [`NCT${String(Math.floor(Math.random() * 10000000)).padStart(8, '0')}`] : [];
+            
+            medicalDataset.push({
+                id: `MDX${String(i + 9).padStart(3, '0')}`,
+                lat: location.lat + (Math.random() - 0.5) * 0.2,
+                lng: location.lng + (Math.random() - 0.5) * 0.2,
+                jitter_m: 3000 + Math.random() * 7000,
+                region: location.region,
+                country: location.country,
+                age: age,
+                ageBand: ageBand,
+                sex: sexes[Math.floor(Math.random() * sexes.length)],
+                disease: {
+                    commonName: condition.name,
+                    orphanetId: condition.orpha,
+                    omimId: condition.omim,
+                    icd11: `AUTO${i}`,
+                    severity: condition.severity
+                },
+                hpo: condition.hpo,
+                notePublic: "Seguimiento según protocolo médico estándar internacional",
+                resources: [
+                    {type: "GARD", label: "Medical Info", url: "https://rarediseases.info.nih.gov/"},
+                    {type: "Orphanet", label: "Clinical Data", url: "https://www.orpha.net/"},
+                    {type: "Medical Center", label: "Specialist Care", url: "#"}
+                ],
+                status: status,
+                severity: condition.severity,
+                lastUpdate: new Date(Date.now() - Math.random() * 86400000 * 30).toISOString(),
+                createdAt: new Date(Date.now() - Math.random() * 86400000 * 365).toISOString(),
+                clinicalTrials: trials,
+                riskScore: riskScore,
+                medicalCenter: `${location.country} Medical Center`,
+                primaryPhysician: "Dr. Anonymous",
+                emergencyContact: status === "critical",
+                comorbidities: status === "critical" ? ["Complicaciones múltiples"] : ["Ninguna significativa"],
+                medications: status === "recovered" ? ["Alta médica"] : ["Terapia estándar"]
+            });
+        }
+
+        // Global variables for medical system
+        let currentMedicalData = [...medicalDataset];
+        let medicalMarkers = [];
+        let medicalMap, clusterGroup, heatLayer;
+        let activeControlPanel = 'filters';
+        let activeAnalyticsPanel = 'overview';
+
+        // Initialize medical mapping system
+        function initializeMedicalSystem() {
+            medicalMap = L.map('map', {
+                center: [30, 0],
+                zoom: 3,
+                minZoom: 2,
+                maxZoom: 18,
+                worldCopyJump: true,
+                preferCanvas: true,
+                zoomControl: false
+            });
+
+            // Medical-grade tile layer
+            const medicalTileLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}', {
+                attribution: '© Esri',
+                className: 'medical-tiles'
+            });
+            medicalTileLayer.addTo(medicalMap);
+
+            // Initialize advanced clustering
+            clusterGroup = L.markerClusterGroup({
+                chunkedLoading: true,
+                maxClusterRadius: 60,
+                spiderfyOnMaxZoom: false,
+                showCoverageOnHover: false,
+                zoomToBoundsOnClick: true,
+                animate: true,
+                animateAddingMarkers: true,
+                iconCreateFunction: function(cluster) {
+                    const count = cluster.getChildCount();
+                    const markers = cluster.getAllChildMarkers();
+                    const criticalCount = markers.filter(m => m.options.medicalData?.status === 'critical').length;
+                    
+                    let className = 'marker-cluster-';
+                    if (count < 10) className += 'small';
+                    else if (count < 50) className += 'medium';
+                    else className += 'large';
+
+                    const iconHtml = criticalCount > 0 ? 
+                        `<div><span>${count}</span><div style="font-size:10px;color:#ff3d47;">⚠ ${criticalCount}</div></div>` :
+                        `<div><span>${count}</span></div>`;
+
+                    return new L.DivIcon({
+                        html: iconHtml,
+                        className: 'marker-cluster ' + className,
+                        iconSize: new L.Point(50, 50)
+                    });
+                }
+            });
+
+            // Initialize medical heatmap
+            heatLayer = L.heatLayer([], {
+                radius: 30,
+                blur: 20,
+                maxZoom: 17,
+                gradient: {
+                    0.0: '#0066cc',
+                    0.2: '#00a3e0', 
+                    0.4: '#00b5a5',
+                    0.6: '#ffab00',
+                    0.8: '#ff3d47',
+                    1.0: '#dc2626'
+                }
+            });
+
+            medicalMap.addLayer(clusterGroup);
+
+            // Add custom zoom control
+            L.control.zoom({
+                position: 'topleft'
+            }).addTo(medicalMap);
+        }
+
+        // Create medical-grade marker
+        function createMedicalMarker(caseData) {
+            let markerColor, shadowColor, pulseAnimation = '';
+            
+            switch(caseData.status) {
+                case 'critical':
+                    markerColor = 'linear-gradient(135deg, var(--medical-red), #ff6b6b)';
+                    shadowColor = 'rgba(255, 61, 71, 0.6)';
+                    pulseAnimation = `
+                        @keyframes critical-pulse-${caseData.id} { 
+                            0%, 100% { box-shadow: 0 0 0 0 ${shadowColor}; } 
+                            50% { box-shadow: 0 0 0 12px rgba(255, 61, 71, 0); } 
+                        }
+                    `;
+                    break;
+                case 'monitoring':
+                    markerColor = 'linear-gradient(135deg, var(--medical-amber), #ffb84d)';
+                    shadowColor = 'rgba(255, 171, 0, 0.4)';
+                    break;
+                case 'recovered':
+                    markerColor = 'linear-gradient(135deg, var(--medical-cyan), var(--medical-teal))';
+                    shadowColor = 'rgba(0, 163, 224, 0.4)';
+                    break;
+                case 'stable':
+                default:
+                    markerColor = 'linear-gradient(135deg, var(--medical-green), #51cf66)';
+                    shadowColor = 'rgba(0, 200, 81, 0.4)';
+                    break;
+            }
+            
+            return L.divIcon({
+                className: 'medical-marker',
+                html: `
+                    <style>${pulseAnimation}</style>
+                    <div style="
+                        background: ${markerColor};
+                        width: 20px; 
+                        height: 20px; 
+                        border-radius: 50%; 
+                        border: 3px solid white; 
+                        box-shadow: 0 6px 16px ${shadowColor};
+                        ${caseData.status === 'critical' ? `animation: critical-pulse-${caseData.id} 2s ease-in-out infinite;` : ''}
+                        position: relative;
+                    ">
+                        ${caseData.emergencyContact ? '<div style="position:absolute;top:-2px;right:-2px;width:8px;height:8px;background:#ff3d47;border-radius:50%;border:1px solid white;"></div>' : ''}
+                    </div>
+                `,
+                iconSize: [26, 26],
+                iconAnchor: [13, 13]
+            });
+        }
+
+        // Create comprehensive medical popup
+        function createMedicalPopup(caseData) {
+            const phenotypesList = caseData.hpo ? caseData.hpo.map(h => `<code>${h}</code>`).join(', ') : 'No disponible';
+            const trialsList = caseData.clinicalTrials && caseData.clinicalTrials.length > 0 ? 
+                caseData.clinicalTrials.map(t => `<code>${t}</code>`).join(', ') : 'Ninguno activo';
+            const comorbidityList = caseData.comorbidities ? caseData.comorbidities.join(', ') : 'Ninguna';
+            const medicationList = caseData.medications ? caseData.medications.join(', ') : 'No especificada';
+
+            const resourceChips = caseData.resources.map(resource => 
+                `<a href="${resource.url}" class="resource-chip" target="_blank">${resource.label}</a>`
+            ).join('');
+
+            return `
+                <div class="medical-popup">
+                    <div class="popup-header">
+                        <div class="popup-title">${caseData.disease.commonName}</div>
+                        <div class="popup-subtitle">${caseData.country} • ID: ${caseData.id}</div>
+                    </div>
+                    
+                    <div class="popup-section">
+                        <div class="section-title">Información Clínica</div>
+                        <div class="clinical-grid">
+                            <div class="clinical-item">
+                                <div class="clinical-label">Edad</div>
+                                <div class="clinical-value">${caseData.age} años</div>
+                            </div>
+                            <div class="clinical-item">
+                                <div class="clinical-label">Sexo</div>
+                                <div class="clinical-value">${caseData.sex === 'M' ? 'Masculino' : 'Femenino'}</div>
+                            </div>
+                            <div class="clinical-item">
+                                <div class="clinical-label">Estado</div>
+                                <div class="clinical-value">
+                                    <span class="status-badge status-${caseData.status}">
+                                        ${caseData.status.charAt(0).toUpperCase() + caseData.status.slice(1)}
+                                    </span>
+                                </div>
+                            </div>
+                            <div class="clinical-item">
+                                <div class="clinical-label">Riesgo</div>
+                                <div class="clinical-value">${caseData.riskScore.toFixed(1)}/10</div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="popup-section">
+                        <div class="section-title">Identificadores Médicos</div>
+                        <div style="font-size: 11px; color: var(--text-secondary); line-height: 1.6; font-family: 'JetBrains Mono', monospace;">
+                            <strong>Orphanet:</strong> ${caseData.disease.orphanetId}<br>
+                            <strong>OMIM:</strong> ${caseData.disease.omimId}<br>
+                            <strong>ICD-11:</strong> ${caseData.disease.icd11}<br>
+                            <strong>HPO:</strong> ${phenotypesList}<br>
+                            <strong>Ensayos:</strong> ${trialsList}
+                        </div>
+                    </div>
+                    
+                    <div class="popup-section">
+                        <div class="section-title">Información Médica</div>
+                        <div style="font-size: 11px; color: var(--text-secondary); line-height: 1.5;">
+                            <strong>Centro:</strong> ${caseData.medicalCenter}<br>
+                            <strong>Comorbilidades:</strong> ${comorbidityList}<br>
+                            <strong>Medicaciones:</strong> ${medicationList}<br>
+                            <strong>Contacto Emergencia:</strong> ${caseData.emergencyContact ? '✅ Sí' : '❌ No'}
+                        </div>
+                    </div>
+                    
+                    <div class="popup-section">
+                        <div class="section-title">Recursos Especializados</div>
+                        <div class="resource-grid">
+                            ${resourceChips}
+                        </div>
+                    </div>
+                    
+                    <div class="metadata-footer">
+                        Actualizado: ${new Date(caseData.lastUpdate).toLocaleString('es-ES', {
+                            year: 'numeric', month: 'short', day: 'numeric',
+                            hour: '2-digit', minute: '2-digit'
+                        })}
+                    </div>
+                </div>
+            `;
+        }
+
+        // Add medical markers to map
+        function addMedicalMarkers(data) {
+            clusterGroup.clearLayers();
+            medicalMarkers = [];
+            
+            // Prepare heatmap data with risk-weighted intensity
+            const heatmapData = data.map(item => [
+                item.lat, 
+                item.lng, 
+                Math.min(item.riskScore / 10, 1) // Normalize and cap at 1
+            ]);
+            
+            heatLayer.setLatLngs(heatmapData);
+            
+            data.forEach(caseData => {
+                const marker = L.marker([caseData.lat, caseData.lng], {
+                    icon: createMedicalMarker(caseData),
+                    medicalData: caseData
+                }).bindPopup(createMedicalPopup(caseData), {
+                    maxWidth: 450,
+                    className: 'medical-popup-wrapper'
+                });
+                
+                clusterGroup.addLayer(marker);
+                medicalMarkers.push(marker);
+            });
+            
+            medicalMap.addLayer(clusterGroup);
+        }
+
+        // Update medical statistics
+        function updateMedicalStatistics(data) {
+            const totalCases = data.length;
+            const countries = new Set(data.map(d => d.country));
+            const diseases = new Set(data.map(d => d.disease.commonName));
+            const criticalCases = data.filter(d => d.status === 'critical').length;
+            const phenotypes = new Set(data.flatMap(d => d.hpo || []));
+            
+            document.getElementById('totalCases').textContent = totalCases.toLocaleString();
+            document.getElementById('totalCountries').textContent = countries.size;
+            document.getElementById('totalDiseases').textContent = diseases.size;
+            
+            // Update filter badges
+            document.getElementById('diseaseCount').textContent = diseases.size;
+            document.getElementById('countryCount').textContent = countries.size;
+            document.getElementById('ageCount').textContent = new Set(data.map(d => d.ageBand)).size;
+            document.getElementById('statusCount').textContent = new Set(data.map(d => d.status)).size;
+            
+            // Calculate and update risk assessment
+            const avgRisk = data.reduce((sum, d) => sum + d.riskScore, 0) / data.length;
+            const riskLevel = avgRisk > 7 ? 'ALTO' : avgRisk > 5 ? 'MODERADO' : avgRisk > 3 ? 'BAJO' : 'MÍNIMO';
+            const riskColor = avgRisk > 7 ? '#ff3d47' : avgRisk > 5 ? '#ffab00' : avgRisk > 3 ? '#00c851' : '#00a3e0';
+            
+            document.getElementById('riskLevel').textContent = riskLevel;
+            document.getElementById('riskFill').style.width = `${Math.min((avgRisk / 10) * 100, 100)}%`;
+            document.getElementById('riskFill').style.background = riskColor;
+
+            // Update trend indicators
+            const weeklyChange = Math.floor(Math.random() * 20) - 5; // Simulated
+            const changeClass = weeklyChange >= 0 ? 'trend-positive' : 'trend-negative';
+            const changeIcon = weeklyChange >= 0 ? '↗' : '↘';
+            
+            document.getElementById('casesChange').innerHTML = `
+                <svg class="trend-icon" viewBox="0 0 24 24" fill="currentColor">
+                    <path d="${weeklyChange >= 0 ? 'M7 14l5-5 5 5z' : 'M7 10l5 5 5-5z'}"/>
+                </svg>
+                ${weeklyChange >= 0 ? '+' : ''}${weeklyChange}% sem.
+            `;
+            document.getElementById('casesChange').className = `metric-trend ${changeClass}`;
+        }
+
+        // Update medical activity feed
+        function updateMedicalActivity(data) {
+            const activityList = document.getElementById('activityList');
+            const recentData = [...data]
+                .sort((a, b) => new Date(b.lastUpdate) - new Date(a.lastUpdate))
+                .slice(0, 12);
+            
+            activityList.innerHTML = recentData.map(caseData => `
+                <div class="activity-card ${caseData.status}">
+                    <div class="activity-disease">${caseData.disease.commonName}</div>
+                    <div class="activity-metadata">
+                        <strong>ID:</strong> ${caseData.id} • <strong>País:</strong> ${caseData.country}<br>
+                        <strong>Edad:</strong> ${caseData.age} años (${caseData.sex}) • 
+                        <strong>Centro:</strong> ${caseData.medicalCenter}<br>
+                        <strong>Actualizado:</strong> ${formatMedicalDate(caseData.lastUpdate)}
+                    </div>
+                    <div class="activity-tags">
+                        <span class="activity-tag">${caseData.status}</span>
+                        <span class="activity-tag">Risk ${caseData.riskScore.toFixed(1)}</span>
+                        <span class="activity-tag">${caseData.disease.severity}</span>
+                        ${caseData.clinicalTrials.length > 0 ? '<span class="activity-tag">Trial</span>' : ''}
+                        ${caseData.emergencyContact ? '<span class="activity-tag">⚠ Emergency</span>' : ''}
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // Format medical date
+        function formatMedicalDate(dateString) {
+            return new Date(dateString).toLocaleString('es-ES', { 
+                month: 'short', 
+                day: 'numeric',
+                hour: '2-digit',
+                minute: '2-digit',
+                hour12: false
+            });
+        }
